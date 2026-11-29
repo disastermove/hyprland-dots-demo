@@ -53,6 +53,11 @@ export function toast(title, body = "", app = "Hyprland dots") {
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, 3200);
 }
 
+/** A button that cannot do its job in the demo says so. */
+export function demoOnly(what, extra = "") {
+  toast(`Visual demo: ${what}`, `This is a visual demo, so ${what.charAt(0).toLowerCase() + what.slice(1)} does nothing here.${extra ? " " + extra : ""}`, "Demo");
+}
+
 /** The time and date as the bar shows them. */
 export function clock(now = new Date()) {
   return {

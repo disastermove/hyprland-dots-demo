@@ -2,7 +2,7 @@
 // the app itself (`settings schema`, saved as demo/schema.js); the parts that read
 // the system (Wi-Fi, devices, monitors…) show sample data (settings-parts.js).
 // Changes are kept in this browser only.
-import { partCards, showsSettings } from "./settings-parts.js";
+import { partCards, showsSettings, notify, demoOnly } from "./settings-parts.js";
 import SCHEMA from "./schema.js";
 
 const STORE = "hyprland-dots-demo-settings";
@@ -25,7 +25,14 @@ const settingsOf = p => p.sections.flatMap(s => s.settings);
 const valueOf = s => (s.file in values ? values[s.file] : s.default);
 const changedFrom = s => s.default !== null && s.file in values && JSON.stringify(values[s.file]) !== JSON.stringify(s.default);
 
-function set(file, value) { values[file] = value; save(); render(); }
+let told = false;
+function set(file, value) {
+  values[file] = value;
+  save();
+  render();
+  // Once: changes here change nothing on a desktop.
+  if (!told) { told = true; notify("Saved in this browser", "This is a visual demo: the setting changes here, not on any desktop."); }
+}
 
 // Controls -------------------------------------------------------------------
 
@@ -56,7 +63,7 @@ function control(s) {
     case "choice": case "numberChoice":
       return `<select data-file="${f}" data-kind="${c.kind}">${c.choices.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`;
     case "entry": return `<input class="field wide" data-file="${f}" data-kind="text" placeholder="${esc(c.placeholder)}" value="${esc(v)}">`;
-    case "folder": return `<input class="field wide" data-file="${f}" data-kind="text" placeholder="${esc(c.placeholder)}" value="${esc(v)}"><button class="iconbtn" title="Choose (not in the demo)">${FOLDER}</button>`;
+    case "folder": return `<input class="field wide" data-file="${f}" data-kind="text" placeholder="${esc(c.placeholder)}" value="${esc(v)}"><button class="iconbtn" title="Choose" data-demo="Choosing a ${c.picture ? "picture" : "folder"}">${FOLDER}</button>`;
     case "font": return `<select data-file="${f}" data-kind="choice">${[...new Set([v, ...FONTS])].map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
     case "toggles": return checks(s, c.toggles.map(t => ({ key: t.file, label: t.label, on: valueOf({ file: t.file, default: t.default }) })));
     case "flags": return checks(s, c.choices.map(o => ({ key: o.value, label: o.label, on: (v || {})[o.value] !== false })));
@@ -204,6 +211,7 @@ document.addEventListener("click", e => {
   else if (t.dataset.resetPanel !== undefined) { settingsOf(schema.panels[current]).forEach(s => delete values[s.file]); save(); render(); }
   else if (t.dataset.unpill !== undefined) { const list = [...(valueOf(findSetting(t.dataset.file)) || [])]; list.splice(+t.dataset.unpill, 1); set(t.dataset.file, list); }
   else if (t.dataset.fold !== undefined) $("#sidebar").classList.toggle("open");
+  else if (t.dataset.demo) demoOnly(t.dataset.demo);
 });
 
 document.addEventListener("input", e => {

@@ -59,23 +59,60 @@ svg.lucide { width: 16px; height: 16px; stroke-width: 2; vertical-align: middle;
 .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite alternate; }
 @keyframes pulse { to { opacity: .35; } }
 
-/* Workspaces and windows */
+/* Workspaces and windows (wm.js places them) */
 #desktop { position: absolute; top: var(--bar); left: 0; right: 0; bottom: 0; }
-.workspace { position: absolute; inset: 0; padding: 10px; display: grid; gap: 10px; transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .35s; }
-.workspace.cols-2 { grid-template-columns: 1fr 1fr; }
+.workspace { position: absolute; inset: 0; transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .35s; }
 .window {
-  background: rgba(28, 25, 23, .84); border: 2px solid var(--border); border-radius: var(--r-lg); overflow: hidden;
-  backdrop-filter: blur(14px);
-  display: flex; flex-direction: column; min-height: 0;
+  position: absolute; background: rgba(28, 25, 23, .86); border: 2px solid var(--border); border-radius: var(--r-lg); overflow: hidden;
+  display: flex; flex-direction: column; min-height: 0; backdrop-filter: blur(14px);
+  transition: left .25s, top .25s, width .25s, height .25s, border-color .15s;
+  animation: open .2s ease-out;
 }
+@keyframes open { from { opacity: 0; transform: scale(.96); } }
 .window.focused { border-color: var(--accent); }
-.window .title { padding: 6px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border-subtle); }
-.window .body { padding: 14px 16px; overflow: auto; white-space: pre; line-height: 1.45; flex: 1; }
-.term .prompt { color: var(--accent); }
-.term .label { color: var(--accent); font-weight: 700; }
-.swatch { display: inline-block; width: 22px; height: 12px; margin-right: 2px; }
-.empty-ws { display: grid; place-items: center; color: var(--muted); text-align: center; }
+.window.full { left: 5px !important; top: 5px !important; width: calc(100% - 10px) !important; height: calc(100% - 10px) !important; z-index: 5; }
+.window .title { padding: 6px 8px 6px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; }
+.window .title-btns button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 6px; font-size: 13px; }
+.window .title-btns button:hover { color: var(--fg); }
+.window .body { padding: 12px 14px; overflow: auto; line-height: 1.45; flex: 1; min-height: 0; }
+.sub { color: var(--muted); }
+.empty-ws { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); text-align: center; }
 .empty-ws p { background: rgba(28, 25, 23, .7); padding: 12px 18px; border-radius: var(--r-lg); }
+
+/* Terminal */
+.term-app { padding: 0 !important; display: flex; }
+.term-app .scroll { overflow: auto; padding: 12px 14px; flex: 1; }
+.term-app .lines { white-space: pre-wrap; word-break: break-word; }
+.term-app .input-line { display: flex; white-space: pre; }
+.term-app input { flex: 1; background: none; border: 0; outline: none; color: var(--fg); font: inherit; padding: 0; caret-color: var(--accent); }
+/* Files */
+.files-app { display: grid; grid-template-columns: 160px 1fr; padding: 0 !important; }
+.files-side { border-right: 1px solid var(--border-subtle); padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.place { display: flex; gap: 8px; align-items: center; text-align: left; padding: 6px 8px; border: 0; border-radius: var(--r-md); background: none; cursor: pointer; color: var(--fg-dim); }
+.place:hover, .place.on { background: var(--bg-active); }
+.place.on { color: var(--accent); }
+.files-main { padding: 10px 14px; overflow: auto; }
+.crumbs { display: flex; gap: 8px; align-items: center; color: var(--muted); margin-bottom: 10px; }
+.crumbs button { background: none; border: 1px solid var(--border); border-radius: var(--r-sm); cursor: pointer; padding: 2px 6px; }
+.files-main .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.file { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border: 0; border-radius: var(--r-md); background: none; cursor: pointer; font-size: 12px; word-break: break-all; }
+.file svg.lucide { width: 30px; height: 30px; }
+.file:hover { background: var(--bg-active); }
+/* Browser */
+.web-app { padding: 0 !important; display: flex; flex-direction: column; }
+.urlbar { margin: 8px; padding: 6px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+.web-app .page { padding: 10px 22px 20px; font-family: system-ui, sans-serif; line-height: 1.55; overflow: auto; }
+.web-app .page a { color: var(--accent); }
+.web-app pre { background: var(--bg-deep); padding: 10px; border-radius: var(--r-md); overflow: auto; font: 12px var(--font); }
+/* Editor */
+.editor-app { padding: 0 !important; display: flex; flex-direction: column; }
+.editor-app .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border-subtle); }
+.editor-app textarea { flex: 1; resize: none; background: none; border: 0; outline: none; color: var(--fg); font: 13px/1.5 var(--font); padding: 12px 14px; }
+/* Calculator */
+.calc-app .display { width: 100%; padding: 12px; font: 22px var(--font); text-align: right; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--fg); outline: none; }
+.calc-app .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.calc-app .keys button { padding: 12px 0; border-radius: var(--r-md); border: 1px solid var(--border-subtle); background: var(--bg); cursor: pointer; font-size: 15px; }
+.calc-app .keys button:hover { border-color: var(--accent); }
 
 /* The settings app's window (the settings page in a frame) */
 .window.floating { background: var(--bg); backdrop-filter: none; position: absolute; z-index: 25; left: 6%; top: 6%; width: 88%; height: 86%; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }

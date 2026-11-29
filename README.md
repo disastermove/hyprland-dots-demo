@@ -4,7 +4,12 @@ Try [hyprland-dots](https://github.com/Gren-95/hyprland-dots) in your browser:
 <https://gren-95.github.io/hyprland-dots-demo/>
 
 - **Live demo** (`index.html`): the bar, the workspaces and the popups of the
-  desktop, rebuilt for the web with sample data: the launcher (ranked as the
+  desktop, rebuilt for the web with sample data. A terminal answers commands
+  on a made-up file system (`demo/shell.js`: `ls`, `cd`, `cat`, `fastfetch`,
+  `git`, `dots.sh`, `hyprctl`, `settings`, Tab completion and history); apps
+  open as tiled windows (`demo/wm.js`, `demo/apps.js`: terminal, Files,
+  Firefox, Text Editor, Calculator), with Alt+T, E, Q and F as on the desktop.
+  Anything that cannot really happen says it is a visual demo. Also: the launcher (ranked as the
   real one, `demo/rank.js`), quick actions, sound, power, Bluetooth,
   clipboard, day panel, system monitor, key binds and the lock screen. Click
   the bar, or use the real key binds with Alt in place of Super (the browser
@@ -40,6 +45,12 @@ repo's `config/quickshell/LauncherRank.js`; keep them the same.
   popups; `demo/core.js`: shared state, toasts; `demo/data.js`: sample data.
 - Icons from [lucide](https://lucide.dev) and the Iosevka font, both loaded
   from a CDN.
+
+## Tests
+
+```bash
+node --test tests/*.test.js   # the demo shell
+```
 
 ## Retaking pictures
 

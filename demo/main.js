@@ -1,11 +1,12 @@
-// The demo desktop: the bar, the workspaces with their windows, the popups
-// (popups.js), the keys (Alt stands in for Super) and the lock screen.
-import { state, h, esc, icon, drawIcons, toast, watch, changed, clock, popups } from "./core.js";
+// The demo desktop: the bar, the workspaces with their windows (wm.js,
+// apps.js), the popups (popups.js), the keys (Alt stands in for Super) and
+// the lock screen.
+import { state, h, icon, drawIcons, toast, watch, changed, clock, popups } from "./core.js";
 import { BUILDERS, nextWallpaper } from "./popups.js";
 import { WALLPAPERS } from "./data.js";
+import { wm } from "./wm.js";
 
 const $ = id => document.getElementById(id);
-const WORKSPACES = 4;
 
 // Bar ------------------------------------------------------------------------
 
@@ -13,9 +14,9 @@ function bar() {
   const c = clock();
   const connected = state.bluetooth.filter(d => d.connected).length;
   const volume = state.outputMuted ? icon("volume-x", "red") : `${icon("volume-2")} ${state.volume}%`;
-  const ws = Array.from({ length: WORKSPACES }, (_, i) => i + 1).map(n => {
+  const ws = Array.from({ length: wm.count }, (_, i) => i + 1).map(n => {
     const glyph = { 1: "terminal", 2: "globe", 3: "code" }[n] || "circle";
-    const cls = n === state.ws ? "active" : WINDOWS[n] ? "" : "empty";
+    const cls = n === state.ws ? "active" : wm.spaces[n].length ? "" : "empty";
     return `<button class="bar-btn ws ${cls}" data-ws="${n}" title="Workspace ${n}">${icon(glyph)}</button>`;
   }).join("");
   $("bar").innerHTML = `
@@ -38,59 +39,7 @@ function bar() {
       <button class="bar-btn" data-open="power" title="Power">${icon("battery-charging", "green")} <span class="green">${state.battery}%</span></button>
     </div>`;
   $("bar").querySelectorAll("[data-open]").forEach(b => b.onclick = e => { e.stopPropagation(); popups.open(b.dataset.open); });
-  $("bar").querySelectorAll("[data-ws]").forEach(b => b.onclick = () => workspace(+b.dataset.ws));
-}
-
-// Workspaces -----------------------------------------------------------------
-
-const FASTFETCH = `<span class="prompt">~</span> fastfetch
-<span class="label">OS</span>        Fedora Linux (Nobara)
-<span class="label">WM</span>        Hyprland, Lua config
-<span class="label">Shell UI</span>  Quickshell: bar, launcher, popups, notifications
-<span class="label">Settings</span>  native app (Rust, iced)
-<span class="label">Terminal</span>  kitty · fish
-<span class="label">Theme</span>     Tailwind Stone, orange accent
-<span class="label">Font</span>      Iosevka Nerd Font
-
-<span class="swatch" style="background:#1c1917"></span><span class="swatch" style="background:#292524"></span><span class="swatch" style="background:#ff7a1a"></span><span class="swatch" style="background:#2ee59d"></span><span class="swatch" style="background:#ffc531"></span><span class="swatch" style="background:#ff4d5e"></span><span class="swatch" style="background:#4c9aff"></span><span class="swatch" style="background:#b57bff"></span>
-
-<span class="prompt">~</span> <span class="sub">try Alt+R, or click anything on the bar</span>`;
-
-const WINDOWS = {
-  1: [{ title: "kitty — fish", cls: "term", body: FASTFETCH }],
-  2: [
-    { title: "Firefox — hyprland-dots", cls: "", body: `<strong>hyprland-dots</strong>\n\nA Hyprland desktop with a Quickshell bar, launcher,\nnotifications and popups in the Tailwind Stone palette,\nand a native settings app for all of it.\n\n<a style="color:var(--accent)" href="https://github.com/Gren-95/hyprland-dots">github.com/Gren-95/hyprland-dots</a>\n<a style="color:var(--accent)" href="gallery.html">Pictures of the real thing</a>` },
-    { title: "kitty — install", cls: "term", body: `<span class="prompt">~</span> bash &lt;(curl -fsSL https://raw.githubusercontent.com/\\\n    Gren-95/hyprland-dots/main/dots.sh) install\n\n<span class="sub">clones to ~/dotfiles, installs the packages,\nlinks the configs and starts the services</span>` },
-  ],
-  3: [{ title: "Visual Studio Code — keys.lua", cls: "term", body: `<span class="sub">-- config/hypr/modules/keys.lua</span>\nhl.bind(var_mainMod .. " + R", hl.dsp.global("quickshell:spotlight"))\nhl.bind(var_mainMod .. " + V", hl.dsp.global("quickshell:clipboard"))\nhl.bind(var_mainMod .. " + A", hl.dsp.global("quickshell:quickactions"))\nhl.bind(var_mainMod .. " + S", hl.dsp.global("quickshell:audiopower"))\nhl.bind(var_mainMod .. " + D", hl.dsp.global("quickshell:calendar"))\nhl.bind(var_mainMod .. " + M", hl.dsp.global("quickshell:sysmon"))` }],
-};
-
-function workspaces() {
-  $("desktop").innerHTML = "";
-  for (let n = 1; n <= WORKSPACES; n++) {
-    const wins = WINDOWS[n] || [];
-    const el = h(`<section class="workspace ${wins.length > 1 ? "cols-2" : ""}" data-n="${n}"></section>`);
-    if (!wins.length) el.append(h(`<div class="empty-ws"><p>Workspace ${n} is empty.<br><span class="sub">Alt+R opens the launcher.</span></p></div>`));
-    wins.forEach((w, i) => el.append(h(`<div class="window ${w.cls} ${i === 0 ? "focused" : ""}"><div class="title">${esc(w.title)}</div><div class="body">${w.body}</div></div>`)));
-    $("desktop").append(el);
-  }
-  place();
-}
-
-function place() {
-  document.querySelectorAll(".workspace").forEach(el => {
-    const d = +el.dataset.n - state.ws;
-    el.style.transform = `translateX(${d * 100}%)`;
-    el.style.opacity = d === 0 ? "1" : "0";
-    el.style.pointerEvents = d === 0 ? "auto" : "none";
-  });
-}
-
-function workspace(n) {
-  if (n < 1 || n > WORKSPACES || n === state.ws) return;
-  state.ws = n;
-  place();
-  changed();
+  $("bar").querySelectorAll("[data-ws]").forEach(b => b.onclick = () => wm.workspace(+b.dataset.ws));
 }
 
 // Popups ---------------------------------------------------------------------
@@ -130,6 +79,12 @@ popups.settings = (panel = "") => {
   $("desktop").append(win);
 };
 
+// The settings page in its window sends its demo notices here.
+window.addEventListener("message", e => {
+  if (e.origin !== location.origin || e.data?.dotsDemo !== "toast") return;
+  toast(String(e.data.title), String(e.data.body), "Settings");
+});
+
 // Lock screen ----------------------------------------------------------------
 
 function lock() {
@@ -164,7 +119,12 @@ document.addEventListener("keydown", e => {
     if (e.shiftKey && k === "e") { popups.open("power"); e.preventDefault(); return; }
     if (k === "l") { popups.open("lock"); e.preventDefault(); return; }
     if (k === "w") { nextWallpaper(); e.preventDefault(); return; }
-    if (/^[1-9]$/.test(k)) { workspace(+k); e.preventDefault(); return; }
+    if (/^[1-9]$/.test(k)) { wm.workspace(+k); e.preventDefault(); return; }
+    // Window keys as on the desktop: terminal, files, close, fullscreen.
+    if (k === "t" || k === "Enter") { popups.close(); wm.open("terminal"); e.preventDefault(); return; }
+    if (k === "e" && !e.shiftKey) { popups.close(); wm.open("files"); e.preventDefault(); return; }
+    if (k === "q") { wm.closeFocused(); e.preventDefault(); return; }
+    if (k === "f") { wm.fullscreenFocused(); e.preventDefault(); return; }
     // Super+I opens the settings app on the real desktop too.
     if (k === "i") { popups.close(); popups.settings(); e.preventDefault(); return; }
     if (KEYS[k] || KEYS[e.key]) { popups.open(KEYS[k] || KEYS[e.key]); e.preventDefault(); return; }
@@ -177,20 +137,27 @@ document.addEventListener("keydown", e => {
 
 watch(bar);
 $("wallpaper").style.background = WALLPAPERS[state.wallpaper];
-workspaces();
+// The windows the desktop starts with: a terminal on 1, the browser on 2,
+// the key binds in the editor on 3.
+wm.open("terminal");
+state.ws = 2; wm.open("firefox");
+state.ws = 3; wm.open("editor", { file: "/home/user/dotfiles/config/hypr/modules/keys.lua" });
+state.ws = 1; wm.layout();
 changed();
+setTimeout(() => document.querySelector(".window.focused input")?.focus(), 50);
 // The clock: a full change, so the icons are drawn again with the bar.
 setInterval(changed, 15000);
 $("hint-close").onclick = () => $("hint").remove();
-// A link can open a popup: index.html#launcher, #sound, #lock …
+// A link can open a popup or an app: index.html#launcher, #sound, #lock, #files …
 function fromHash() {
   const name = location.hash.slice(1);
   if (name === "settings") popups.settings();
+  else if (["terminal", "files", "firefox", "editor", "calculator"].includes(name)) wm.open(name);
   else if (name === "lock" || BUILDERS[name]) popups.open(name);
 }
 window.addEventListener("hashchange", fromHash);
 fromHash();
 window.addEventListener("load", () => {
   drawIcons();
-  if (!location.hash) setTimeout(() => toast("Welcome to the demo", "Click the bar or press Alt+R. Nothing here touches your computer."), 600);
+  if (!location.hash) setTimeout(() => toast("Welcome to the demo", "Type help in the terminal, click the bar, or press Alt+R. It is a visual demo: nothing touches your computer."), 600);
 });

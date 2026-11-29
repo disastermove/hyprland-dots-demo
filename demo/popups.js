@@ -1,43 +1,11 @@
 // The popups, each a function that builds it: { el, keys(e) -> handled,
 // focus, place: "center" | "right" | "left" | "middle" }.
-import { state, h, esc, icon, toast, changed, popups, clock } from "./core.js";
+import { state, h, esc, icon, toast, changed, popups, clock, demoOnly } from "./core.js";
 import { APPS, CLIPBOARD, EVENTS, PROCESSES, WALLPAPERS } from "./data.js";
 import { sorted } from "./rank.js";
-
-/** The value of an arithmetic expression (+ - * / % and brackets), or
- * null when it is not one. Parsed here, never run as code. */
-export function arithmetic(text) {
-  const tokens = String(text).match(/\d+(?:\.\d+)?|[-+*/%()]|\S/g) || [];
-  let i = 0;
-  const peek = () => tokens[i];
-  const number = () => {
-    const t = tokens[i++];
-    if (t === "-") { const v = number(); return v === null ? null : -v; }
-    if (t === "(") { const v = sum(); if (tokens[i++] !== ")") return null; return v; }
-    return /^\d/.test(t || "") ? parseFloat(t) : null;
-  };
-  const product = () => {
-    let v = number();
-    while (v !== null && ["*", "/", "%"].includes(peek())) {
-      const op = tokens[i++], r = number();
-      if (r === null) return null;
-      v = op === "*" ? v * r : op === "/" ? v / r : v % r;
-    }
-    return v;
-  };
-  const sum = () => {
-    let v = product();
-    while (v !== null && ["+", "-"].includes(peek())) {
-      const op = tokens[i++], r = product();
-      if (r === null) return null;
-      v = op === "+" ? v + r : v - r;
-    }
-    return v;
-  };
-  if (!tokens.length) return null;
-  const v = sum();
-  return v !== null && i === tokens.length && Number.isFinite(v) ? v : null;
-}
+import { arithmetic } from "./calc.js";
+import { launch as launchApp } from "./apps.js";
+import { wm } from "./wm.js";
 
 /** A list the arrows move through and Enter picks from. */
 function listKeys(get, set, count, pick) {
@@ -91,8 +59,7 @@ export function launcher() {
     const app = shown[i];
     if (!app) return;
     popups.close();
-    if (app.name === "Settings") { popups.settings(); return; }
-    toast(`Opening ${app.name}`, "In the demo nothing runs; on your desktop it would start now.", "Launcher");
+    launchApp(wm, app.name);
   };
   input.oninput = () => { sel = 0; draw(); };
   draw();
@@ -104,8 +71,8 @@ export function launcher() {
 export function quickActions() {
   const tiles = [
     ["mic-off", "Microphone", () => { state.micMuted = !state.micMuted; return state.micMuted ? "Microphone muted" : "Microphone on"; }, () => state.micMuted],
-    ["monitor", "Screenshot", () => { flash(); return "Screenshot saved to Pictures (not in the demo)"; }],
-    ["video", "Record", () => { state.recording = !state.recording; return state.recording ? "Recording: a red dot shows in the bar" : "Recording stopped"; }, () => state.recording],
+    ["monitor", "Screenshot", () => { flash(); demoOnly("Saving a screenshot", "On your desktop it lands in Pictures/Screenshots."); return "Snap! (a visual demo)"; }],
+    ["video", "Record", () => { state.recording = !state.recording; if (state.recording) demoOnly("Recording the screen", "The red dot in the bar is all it does here."); return state.recording ? "Recording: a red dot shows in the bar" : "Recording stopped"; }, () => state.recording],
     ["pipette", "Color picker", () => { navigator.clipboard?.writeText("#ff7a1a"); return "Picked #ff7a1a and copied it"; }],
     ["settings", "Settings", () => { popups.close(); popups.settings(); return null; }],
     ["keyboard", "Keybinds", () => { popups.open("keys"); return null; }],
@@ -147,7 +114,7 @@ export function sound() {
     <div class="card"><p class="section-label">Input</p>
       <div class="row">${icon("mic", "accent")}<div class="grow"><strong>Built-in Microphone</strong><div class="sub">Mono</div></div></div>
       <div class="row"><button class="pill in-mute">${icon("mic")}</button><input type="range" class="in" min="0" max="100"><span class="in-v" style="width:44px;text-align:right"></span></div></div>
-    <div class="card"><p class="section-label">Apps</p><div class="sub">Nothing is playing</div></div>
+    <div class="card"><p class="section-label">Apps</p><div class="sub">Nothing is playing (the demo makes no sound)</div></div>
     <div class="footer-keys">drag a slider · click the symbol to mute · Esc close</div></div>`);
   const out = el.querySelector(".out"), inp = el.querySelector(".in");
   const draw = () => {
@@ -224,7 +191,7 @@ export function bluetooth() {
     });
     changed();
   };
-  el.querySelector(".scan").onclick = () => toast("Scanning", "Nothing new nearby in the demo", "Bluetooth");
+  el.querySelector(".scan").onclick = () => demoOnly("Scanning for devices", "The devices above are made up.");
   draw();
   return { el, place: "right" };
 }
@@ -340,7 +307,7 @@ export function sysmon() {
 
 // Key binds: the real ones, with Alt standing in for Super here.
 export function keys() {
-  const binds = [["R", "Launcher"], ["A", "Quick actions"], ["S", "Sound"], ["V", "Clipboard"], ["D", "Day panel"], ["N", "Notifications"],
+  const binds = [["R", "Launcher"], ["T", "Terminal"], ["E", "Files"], ["Q", "Close the window"], ["F", "Fullscreen"], ["A", "Quick actions"], ["S", "Sound"], ["V", "Clipboard"], ["D", "Day panel"], ["N", "Notifications"],
     ["M", "System monitor"], ["I", "Settings"], ["Shift B", "Bluetooth"], ["Shift E", "Power"], ["L", "Lock"], ["W", "Next wallpaper"], ["1–4", "Workspaces"], ["Esc", "Close a popup"]];
   const el = h(`<div class="popup center" style="width:min(520px,94vw)"><h3>Key binds</h3><div class="card">
     ${binds.map(([k, what]) => `<div class="row"><span class="grow">${what}</span>${(k === "Esc" ? [] : ["Alt"]).concat(k.split(" ")).map(x => `<kbd>${x}</kbd>`).join(" ")}</div>`).join("")}

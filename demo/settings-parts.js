@@ -29,8 +29,23 @@ const st = {
   connected: "Home-5G", devices: [["Wireless Mouse", I.mouse, true], ["Earbuds Pro", I.head, true], ["Keyboard K380", I.key, false]],
   volume: 36, mic: 80, listening: false, level: 0, testing: false, tab: 0, camera: false, mirror: true, size: "Automatic",
   resolution: "1920 × 1200", rate: "60 Hz", scale: "100%", rotation: "Normal",
+  svc1: true, svc2: true, svc3: true, svc4: false, svc5: false, svc6: false, svc7: false, svc8: true, svc9: false,
 };
 let redraw = () => {};
+
+/** A demo notice: in the desktop demo's settings window it shows as a
+ * desktop notification, on its own as a toast on this page. */
+export function notify(title, body) {
+  if (window.parent !== window) { window.parent.postMessage({ dotsDemo: "toast", title, body }, location.origin); return; }
+  const el = document.createElement("div");
+  el.className = "page-toast";
+  el.innerHTML = `<strong>${esc(title)}</strong><div>${esc(body)}</div>`;
+  document.body.append(el);
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, 3200);
+}
+
+/** A button the demo cannot carry out. */
+export const demoOnly = what => notify(`Visual demo: ${what}`, `This is a visual demo, so ${what.charAt(0).toLowerCase() + what.slice(1)} does nothing here; the app does it on your desktop.`);
 
 const row = (icon, label, help, control = "") =>
   `<div class="row"><span class="icon">${icon}</span><div class="text"><div class="label">${esc(label)}</div>${help ? `<div class="help">${esc(help)}</div>` : ""}</div><div class="control">${control}</div></div>`;
@@ -38,20 +53,20 @@ const thing = (icon, label, help, control = "") =>
   `<div class="row thing"><span class="tile">${icon}</span><div class="text"><div class="label">${esc(label)}</div><div class="help">${esc(help)}</div></div><div class="control">${control}</div></div>`;
 const sw = (key, on) => `<button class="switch ${on ? "on" : ""}" data-part="${key}" aria-pressed="${on}"></button>`;
 const sel = (key, list, v) => `<select data-part-select="${key}">${list.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
-const btn = (key, label, primary) => `<button class="action ${primary ? "primary" : ""}" data-part="${key}">${esc(label)}</button>`;
+const btn = (key, label, primary, what = label) => `<button class="action ${primary ? "primary" : ""}" data-part="${key}" data-what="${esc(what)}">${esc(label)}</button>`;
 
 // Lower resolutions are worked out the way the app does (resolutions.rs).
 const RESOLUTIONS = ["1920 × 1200", "1680 × 1050", "1600 × 1000", "1536 × 960", "1440 × 900", "1280 × 800", "1200 × 750", "1152 × 720", "960 × 600"];
 
 const SERVICE_TABS = [
-  ["At login", "Apps at login", () => row(I.info, "Add an app", "Start an installed app when you log in", btn("noop", "Add"))],
+  ["At login", "Apps at login", () => row(I.info, "Add an app", "Start an installed app when you log in", btn("noop", "Add", false, "Adding an app at login"))],
   ["Default apps", "Default apps", () => [["Web browser", "Opens links", "Firefox"], ["Mail", "Opens email links", "Thunderbird"], ["Terminal", "Super+T and the terminal in the launcher", "kitty"], ["Files", "Super+E and opening folders", "Files"]]
-    .map(([l, h, v]) => row(I.info, l, h, sel("noop", [v, "Other…"], v))).join("")],
-  ["Background", "Background services", () => [["Battery notifications", "battery-notify.service"], ["Power profile on plug", "power-auto.service"], ["Dotwatch", "keeps the config links in place"]]
-    .map(([l, h]) => row(I.server, l, h, sw("noop", true))).join("")],
-  ["On demand", "On demand", () => row(I.server, "Windows VM", "Started only when you open it", sw("noop", false)) + row(I.server, "Games browser", "Started only when you open it", sw("noop", false))],
-  ["Sync", "Syncs", () => row(I.info, "Immich sync", "Photos, every hour", sw("noop", false)) + row(I.info, "Jellyfin sync", "Music, every day", sw("noop", false))],
-  ["System", "System services", () => row(I.server, "Bluetooth", "bluetooth.service", sw("noop", true)) + row(I.server, "Printing", "cups.service", sw("noop", false))],
+    .map(([l, h, v]) => row(I.info, l, h, sel("default-app", [v, "Other…"], v))).join("")],
+  ["Background", "Background services", () => [["Battery notifications", "battery-notify.service", "svc1"], ["Power profile on plug", "power-auto.service", "svc2"], ["Dotwatch", "keeps the config links in place", "svc3"]]
+    .map(([l, h, k]) => row(I.server, l, h, sw(k, st[k]))).join("")],
+  ["On demand", "On demand", () => row(I.server, "Windows VM", "Started only when you open it", sw("svc4", st.svc4)) + row(I.server, "Games browser", "Started only when you open it", sw("svc5", st.svc5))],
+  ["Sync", "Syncs", () => row(I.info, "Immich sync", "Photos, every hour", sw("svc6", st.svc6)) + row(I.info, "Jellyfin sync", "Music, every day", sw("svc7", st.svc7))],
+  ["System", "System services", () => row(I.server, "Bluetooth", "bluetooth.service", sw("svc8", st.svc8)) + row(I.server, "Printing", "cups.service", sw("svc9", st.svc9))],
 ];
 
 const PARTS = {
@@ -59,16 +74,16 @@ const PARTS = {
     "Wi-Fi": () => row(I.wifi, "Wi-Fi", st.wifi ? `Connected to ${st.connected}` : "Off", sw("wifi", st.wifi)) + (st.wifi
       ? ["Home-5G", "Cafe Guest", "Neighbour"].map(n => `<div class="row" style="padding-left:52px"><div class="text"><div class="label">${esc(n)}${n === st.connected ? ' <span class="badge">Connected</span>' : ""}</div><div class="help">${n === "Cafe Guest" ? "Open" : "Secured"}</div></div><div class="control">${n === st.connected ? "" : `<button class="action" data-part="join:${esc(n)}">Connect</button>`}</div></div>`).join("") : ""),
     "Wired": () => row(I.plug, "Wired", "Cable unplugged"),
-    "VPN": () => row(I.shield, "VPN", "None set up", btn("noop", "Add")),
+    "VPN": () => row(I.shield, "VPN", "None set up", btn("noop", "Add", false, "Setting up a VPN")),
     "Airplane mode and hotspot": () => row(I.plane, "Airplane mode", "Turns off Wi-Fi and Bluetooth", sw("airplane", st.airplane)) + row(I.wifi, "Hotspot", "Share this computer's connection", sw("hotspot", st.hotspot)),
   },
   bluetooth: {
     "Bluetooth": () => row(I.bt, "Bluetooth", st.bluetooth ? "On, visible as this-pc" : "Off", sw("bluetooth", st.bluetooth)),
     "Paired devices": () => st.devices.map(([n, ic, on], i) => thing(ic, n, on ? "Connected" : "Paired", `<button class="action ${on ? "" : "primary"}" data-part="dev:${i}">${on ? "Disconnect" : "Connect"}</button>`)).join(""),
-    "Add a device": () => row(I.bt, "Add a device", "Scans for devices nearby", btn("noop", "Scan", true)),
+    "Add a device": () => row(I.bt, "Add a device", "Scans for devices nearby", btn("noop", "Scan", true, "Scanning for devices")),
   },
   sound: {
-    "Output": () => thing(I.speaker, "Built-in Audio Analog Stereo", "Built-in · Stereo", btn("noop", "Test", true)) +
+    "Output": () => thing(I.speaker, "Built-in Audio Analog Stereo", "Built-in · Stereo", btn("noop", "Test", true, "Playing the speaker test")) +
       row("", "Volume", "", `<input type="range" min="0" max="100" value="${st.volume}" data-part-range="volume"><span class="value">${st.volume}%</span>`),
     "Input": () => thing(I.mic, "Built-in Microphone", "Built-in · Mono", btn("listen", st.listening ? "Stop" : "Test", !st.listening)) +
       row("", "Volume", "", `<input type="range" min="0" max="100" value="${st.mic}" data-part-range="mic"><span class="value">${st.mic}%</span>`) +
@@ -90,11 +105,11 @@ const PARTS = {
       row("", "Picture size", "What the test asks the camera for", sel("size", ["Automatic", "1920 × 1080", "1280 × 720", "640 × 480"], st.size)),
   },
   keyboard: {
-    "Layouts": () => row(I.key, "English (US)", "us", btn("noop", "Remove")) + row(I.key, "Estonian", "ee · no dead keys", btn("noop", "Remove")),
-    "Shortcuts": () => row(I.key, "Key binds", "Search, run and change every key bind", btn("noop", "Open", true)),
+    "Layouts": () => row(I.key, "English (US)", "us", btn("noop", "Remove", false, "Removing a layout")) + row(I.key, "Estonian", "ee · no dead keys", btn("noop", "Remove", false, "Removing a layout")),
+    "Shortcuts": () => row(I.key, "Key binds", "Search, run and change every key bind", btn("noop", "Open", true, "The key binds page")),
   },
   appearance: {
-    "Themes": () => row(I.info, "Icon theme", "Papirus-Dark", btn("noop", "Change")) + row(I.info, "Cursor theme", "Adwaita", btn("noop", "Change")),
+    "Themes": () => row(I.info, "Icon theme", "Papirus-Dark", btn("noop", "Change", false, "Changing the icon theme")) + row(I.info, "Cursor theme", "Adwaita", btn("noop", "Change", false, "Changing the cursor theme")),
   },
   about: {
     "This system": () => thing(I.cpu, "Fedora Linux 44", "A laptop · up 3 h 20 min") + row(I.cpu, "Processor", "13th Gen Intel Core i5, 12 threads") + row(I.cpu, "Memory", "16 GB"),
@@ -118,7 +133,7 @@ export function partCards(p, values, refresh) {
   const own = PARTS[p.id] || {};
   const titles = p.parts.map(part => part.title);
   if (p.id === "camera") titles.push("Cameras");
-  return titles.map(t => [t, own[t] ? own[t]() : `<div class="note">${esc(t)}: in the app this part reads your system; the demo leaves it out.</div>`]);
+  return titles.map(t => [t, own[t] ? own[t]() : `<div class="note">${esc(t)}: in the app this part reads your system. This is a visual demo, so it is left out here.</div>`]);
 }
 
 let meter = null;
@@ -126,7 +141,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-part]");
   if (!b) return;
   const k = b.dataset.part;
-  if (k === "noop") return;
+  if (k === "noop") { demoOnly(b.dataset.what || b.textContent.trim()); return; }
   if (k.startsWith("tab:")) st.tab = +k.slice(4);
   else if (k.startsWith("join:")) st.connected = k.slice(5);
   else if (k.startsWith("dev:")) { const d = st.devices[+k.slice(4)]; d[2] = !d[2]; }
@@ -135,8 +150,11 @@ document.addEventListener("click", e => {
     clearInterval(meter);
     if (st.listening) meter = setInterval(() => { st.level = Math.max(4, Math.min(96, st.level + (Math.random() - .45) * 30)); const m = document.querySelector(".meter div"); if (m) m.style.width = st.level + "%"; }, 120);
   }
-  else if (k === "camera") st.camera = !st.camera;
-  else if (k in st) st[k] = !st[k];
+  else if (k === "camera") { st.camera = !st.camera; if (st.camera) notify("Visual demo: camera test", "The app shows your camera live; the demo never turns it on."); }
+  else if (k in st) {
+    st[k] = !st[k];
+    if (k.startsWith("svc")) notify("Visual demo: services", "The switch moves, but no service starts or stops here.");
+  }
   redraw();
 });
 document.addEventListener("change", e => {
