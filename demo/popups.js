@@ -91,6 +91,7 @@ export function launcher() {
     const app = shown[i];
     if (!app) return;
     popups.close();
+    if (app.name === "Settings") { popups.settings(); return; }
     toast(`Opening ${app.name}`, "In the demo nothing runs; on your desktop it would start now.", "Launcher");
   };
   input.oninput = () => { sel = 0; draw(); };
@@ -106,7 +107,7 @@ export function quickActions() {
     ["monitor", "Screenshot", () => { flash(); return "Screenshot saved to Pictures (not in the demo)"; }],
     ["video", "Record", () => { state.recording = !state.recording; return state.recording ? "Recording: a red dot shows in the bar" : "Recording stopped"; }, () => state.recording],
     ["pipette", "Color picker", () => { navigator.clipboard?.writeText("#ff7a1a"); return "Picked #ff7a1a and copied it"; }],
-    ["settings", "Settings", () => { window.open("gallery.html#settings", "_blank"); return "The settings app: pictures in the gallery"; }],
+    ["settings", "Settings", () => { popups.close(); popups.settings(); return null; }],
     ["keyboard", "Keybinds", () => { popups.open("keys"); return null; }],
     ["coffee", "Stay awake", () => { state.awake = !state.awake; return state.awake ? "The screen stays on" : "Idle again"; }, () => state.awake],
     ["moon", "Do not disturb", () => { state.quiet = !state.quiet; return state.quiet ? "Notifications held" : "Notifications on"; }, () => state.quiet],
@@ -340,7 +341,7 @@ export function sysmon() {
 // Key binds: the real ones, with Alt standing in for Super here.
 export function keys() {
   const binds = [["R", "Launcher"], ["A", "Quick actions"], ["S", "Sound"], ["V", "Clipboard"], ["D", "Day panel"], ["N", "Notifications"],
-    ["M", "System monitor"], ["Shift B", "Bluetooth"], ["Shift E", "Power"], ["L", "Lock"], ["W", "Next wallpaper"], ["1–4", "Workspaces"], ["Esc", "Close a popup"]];
+    ["M", "System monitor"], ["I", "Settings"], ["Shift B", "Bluetooth"], ["Shift E", "Power"], ["L", "Lock"], ["W", "Next wallpaper"], ["1–4", "Workspaces"], ["Esc", "Close a popup"]];
   const el = h(`<div class="popup center" style="width:min(520px,94vw)"><h3>Key binds</h3><div class="card">
     ${binds.map(([k, what]) => `<div class="row"><span class="grow">${what}</span>${(k === "Esc" ? [] : ["Alt"]).concat(k.split(" ")).map(x => `<kbd>${x}</kbd>`).join(" ")}</div>`).join("")}
     <p class="sub" style="margin-top:8px">On the desktop these are Super; the browser keeps Super for itself, so the demo uses Alt.</p></div></div>`);

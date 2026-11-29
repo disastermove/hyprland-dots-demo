@@ -61,5 +61,5 @@ export function clock(now = new Date()) {
   };
 }
 
-/** Opening and closing popups; main.js fills these in. */
-export const popups = { open: () => {}, close: () => {} };
+/** Opening and closing popups, and the settings window; main.js fills these in. */
+export const popups = { open: () => {}, close: () => {}, settings: () => {} };

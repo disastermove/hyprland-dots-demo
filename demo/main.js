@@ -120,6 +120,16 @@ popups.open = name => {
   built.focus?.focus();
 };
 
+// The settings app: a floating window with the settings page in it ------------
+
+popups.settings = (panel = "") => {
+  document.querySelector(".window.floating")?.remove();
+  const win = h(`<div class="window floating focused"><div class="title"><span>Settings</span><button aria-label="Close">✕</button></div>
+    <iframe src="settings.html?embed${panel ? "#" + panel : ""}" title="Settings"></iframe></div>`);
+  win.querySelector("button").onclick = () => win.remove();
+  $("desktop").append(win);
+};
+
 // Lock screen ----------------------------------------------------------------
 
 function lock() {
@@ -142,7 +152,7 @@ function lock() {
 
 // Keys: Alt for Super, as the browser keeps Super for itself -------------------
 
-const KEYS = { r: "launcher", " ": "launcher", a: "quickactions", s: "sound", v: "clipboard", d: "daypanel", n: "daypanel", m: "sysmon", "/": "keys", F1: "keys" };
+const KEYS = {  r: "launcher", " ": "launcher", a: "quickactions", s: "sound", v: "clipboard", d: "daypanel", n: "daypanel", m: "sysmon", "/": "keys", F1: "keys" };
 
 document.addEventListener("keydown", e => {
   if (!$("lock").hidden) return;
@@ -155,6 +165,8 @@ document.addEventListener("keydown", e => {
     if (k === "l") { popups.open("lock"); e.preventDefault(); return; }
     if (k === "w") { nextWallpaper(); e.preventDefault(); return; }
     if (/^[1-9]$/.test(k)) { workspace(+k); e.preventDefault(); return; }
+    // Super+I opens the settings app on the real desktop too.
+    if (k === "i") { popups.close(); popups.settings(); e.preventDefault(); return; }
     if (KEYS[k] || KEYS[e.key]) { popups.open(KEYS[k] || KEYS[e.key]); e.preventDefault(); return; }
   }
   if (e.key === "F1") { popups.open("keys"); e.preventDefault(); return; }
@@ -167,12 +179,14 @@ watch(bar);
 $("wallpaper").style.background = WALLPAPERS[state.wallpaper];
 workspaces();
 changed();
-setInterval(bar, 15000);
+// The clock: a full change, so the icons are drawn again with the bar.
+setInterval(changed, 15000);
 $("hint-close").onclick = () => $("hint").remove();
 // A link can open a popup: index.html#launcher, #sound, #lock …
 function fromHash() {
   const name = location.hash.slice(1);
-  if (name === "lock" || BUILDERS[name]) popups.open(name);
+  if (name === "settings") popups.settings();
+  else if (name === "lock" || BUILDERS[name]) popups.open(name);
 }
 window.addEventListener("hashchange", fromHash);
 fromHash();
