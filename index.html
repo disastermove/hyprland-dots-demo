@@ -3,143 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>hyprland-dots · gallery</title>
-<meta name="description" content="Pictures of hyprland-dots: a Hyprland desktop with a Quickshell bar, launcher and popups in the Tailwind Stone palette, and its native settings app.">
-<meta property="og:title" content="hyprland-dots gallery">
-<meta property="og:description" content="A Hyprland desktop with a Quickshell bar, launcher and popups in the Tailwind Stone palette, and a native settings app for all of it.">
-<meta property="og:image" content="https://gren-95.github.io/hyprland-dots-gallery/images/desktop.png">
-<style>
-  :root {
-    --bg: #1c1917;
-    --card: #292524;
-    --line: #3a3633;
-    --fg: #fafaf9;
-    --muted: #a8a29e;
-    --accent: #f97316;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Adwaita Sans", sans-serif;
-  }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  main { max-width: 1180px; margin: 0 auto; padding: 48px 24px 80px; }
-  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
-  h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.02em; }
-  h1 span { color: var(--accent); }
-  .pitch { margin: 6px 0 0; color: var(--muted); max-width: 640px; }
-  .links { display: flex; gap: 10px; flex-wrap: wrap; }
-  .links a {
-    border: 1px solid var(--line); background: var(--card); color: var(--fg);
-    padding: 8px 14px; border-radius: 999px; font-size: 14px;
-  }
-  .links a.primary { background: var(--accent); border-color: var(--accent); color: #1c1917; font-weight: 600; }
-  .links a:hover { text-decoration: none; border-color: var(--accent); }
-  h2 {
-    margin: 56px 0 6px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
-  }
-  .lead { margin: 0 0 18px; color: var(--muted); }
-  figure { margin: 0; }
-  .hero img, .wide img { width: 100%; border-radius: var(--radius); border: 1px solid var(--line); display: block; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
-  .shot {
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    overflow: hidden; display: flex; flex-direction: column;
-    transition: border-color .15s ease, transform .15s ease;
-  }
-  .shot:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .shot a.pic { display: flex; align-items: center; justify-content: center; background: #16130f; aspect-ratio: 4 / 3; padding: 14px; }
-  .shot img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
-  figcaption { padding: 12px 16px 16px; }
-  figcaption strong { display: block; font-size: 15px; }
-  figcaption span { color: var(--muted); font-size: 14px; }
-  kbd {
-    font: 12px/1 ui-monospace, "Iosevka", monospace; padding: 3px 6px; border-radius: 6px;
-    border: 1px solid var(--line); background: var(--bg); color: var(--fg);
-  }
-  .keys { display: block; margin-top: 6px; }
-  footer { margin-top: 64px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 20px; }
-</style>
+<title>hyprland-dots · live demo</title>
+<meta name="description" content="Try hyprland-dots in your browser: the Quickshell bar, launcher and popups of a Hyprland desktop, with sample data.">
+<meta property="og:title" content="hyprland-dots live demo">
+<meta property="og:description" content="The bar, launcher and popups of a Hyprland + Quickshell desktop, in your browser.">
+<meta property="og:image" content="https://gren-95.github.io/hyprland-dots-demo/images/desktop.png">
+<link rel="stylesheet" href="demo/style.css">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+<script type="module" src="demo/main.js"></script>
 </head>
 <body>
-<main>
-  <header>
-    <div>
-      <h1>hyprland<span>-dots</span></h1>
-      <p class="pitch">A Hyprland desktop with a Quickshell bar, launcher, notifications and popups in the
-        Tailwind Stone palette, and a native settings app for all of it. Fedora and Nobara.</p>
-    </div>
-    <nav class="links">
-      <a class="primary" href="https://github.com/Gren-95/hyprland-dots">Get the dots</a>
-      <a href="https://github.com/Gren-95/hyprland-dots#quick-start">Quick start</a>
-      <a href="https://github.com/Gren-95/hyprland-dots/blob/main/KEYBINDS.md">Key binds</a>
-    </nav>
-  </header>
-
-  <figure class="hero">
-    <a href="images/desktop.png"><img src="images/desktop.png" alt="The desktop: bar at the top, windows tiled under it"></a>
-  </figure>
-
-  <h2>The bar</h2>
-  <p class="lead">Always visible: workspaces, the focused window, tray, status and clock.</p>
-  <figure class="wide"><a href="images/bar.png"><img src="images/bar.png" alt="The top bar"></a></figure>
-
-  <h2>Popups</h2>
-  <p class="lead">Opened from key binds or the bar, drawn by Quickshell.</p>
-  <div class="grid">
-    <figure class="shot"><a class="pic" href="images/spotlight.png"><img src="images/spotlight.png" alt="Launcher" loading="lazy"></a>
-      <figcaption><strong>Launcher</strong><span>apps ranked by what you mean, actions, calculator</span><span class="keys"><kbd>Super</kbd> <kbd>R</kbd></span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/clipboard.png"><img src="images/clipboard.png" alt="Clipboard" loading="lazy"></a>
-      <figcaption><strong>Clipboard</strong><span>history with thumbnails</span><span class="keys"><kbd>Super</kbd> <kbd>V</kbd></span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/quickactions.png"><img src="images/quickactions.png" alt="Quick actions" loading="lazy"></a>
-      <figcaption><strong>Quick actions</strong><span>microphone, screenshot, record, colour picker</span><span class="keys"><kbd>Super</kbd> <kbd>A</kbd></span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/network.png"><img src="images/network.png" alt="Bluetooth" loading="lazy"></a>
-      <figcaption><strong>Bluetooth</strong><span>paired devices, scan, pairing</span><span class="keys"><kbd>Super</kbd> <kbd>Shift</kbd> <kbd>B</kbd></span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/sound.png"><img src="images/sound.png" alt="Sound" loading="lazy"></a>
-      <figcaption><strong>Sound</strong><span>output, input, device choice</span><span class="keys"><kbd>Super</kbd> <kbd>S</kbd></span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/power.png"><img src="images/power.png" alt="Power" loading="lazy"></a>
-      <figcaption><strong>Power</strong><span>battery, profile, backlight, session</span><span class="keys"><kbd>Super</kbd> <kbd>Shift</kbd> <kbd>E</kbd></span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/systemmonitor.png"><img src="images/systemmonitor.png" alt="System monitor" loading="lazy"></a>
-      <figcaption><strong>System monitor</strong><span>CPU, GPU, memory, network, disks, processes</span><span class="keys"><kbd>Super</kbd> <kbd>M</kbd></span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/daypanel.png"><img src="images/daypanel.png" alt="Day panel" loading="lazy"></a>
-      <figcaption><strong>Day panel</strong><span>calendar, events, quiet toggles, media, notifications</span><span class="keys"><kbd>Super</kbd> <kbd>N</kbd></span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/wallpaper.png"><img src="images/wallpaper.png" alt="Wallpaper deck" loading="lazy"></a>
-      <figcaption><strong>Wallpaper deck</strong><span>hold Super, tap W to deal, release to apply</span><span class="keys"><kbd>Super</kbd> <kbd>W</kbd></span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/toast.png"><img src="images/toast.png" alt="Notification toast" loading="lazy"></a>
-      <figcaption><strong>Notification toast</strong><span>shown on each incoming notification</span></figcaption></figure>
-  </div>
-
-  <h2>Settings app</h2>
-  <p class="lead">Every option of the shell and of Hyprland in one native app (Rust, iced), with search and quick jump.</p>
-  <div class="grid">
-    <figure class="shot"><a class="pic" href="images/settings-appearance.png"><img src="images/settings-appearance.png" alt="Appearance" loading="lazy"></a>
-      <figcaption><strong>Appearance</strong><span>accent, dark or light, themes, fonts</span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/settings-displays.png"><img src="images/settings-displays.png" alt="Displays" loading="lazy"></a>
-      <figcaption><strong>Displays</strong><span>monitors to scale, resolution, refresh rate, night light</span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/settings-sound.png"><img src="images/settings-sound.png" alt="Sound" loading="lazy"></a>
-      <figcaption><strong>Sound</strong><span>devices, volume, speaker and microphone tests</span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/settings-camera.png"><img src="images/settings-camera.png" alt="Camera" loading="lazy"></a>
-      <figcaption><strong>Camera</strong><span>cameras in use, live test, mirror, picture size</span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/settings-services.png"><img src="images/settings-services.png" alt="Services" loading="lazy"></a>
-      <figcaption><strong>Services</strong><span>login apps, default apps, syncs, services</span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/settings-accessibility.png"><img src="images/settings-accessibility.png" alt="Accessibility" loading="lazy"></a>
-      <figcaption><strong>Accessibility</strong><span>text size, contrast, zoom, motion</span></figcaption></figure>
-    <figure class="shot"><a class="pic" href="images/keybinds.png"><img src="images/keybinds.png" alt="Key binds" loading="lazy"></a>
-      <figcaption><strong>Key binds</strong><span>search, filter, run, rebind</span><span class="keys"><kbd>Super</kbd> <kbd>F1</kbd></span></figcaption></figure>
-  </div>
-
-  <h2>Lock screen</h2>
-  <p class="lead">Clock, now playing, weather, battery and power buttons; an enrolled finger unlocks it too.</p>
-  <figure class="wide"><a href="images/lockscreen.png"><img src="images/lockscreen.png" alt="Lock screen" loading="lazy"></a></figure>
-
-  <footer>
-    Pictures of <a href="https://github.com/Gren-95/hyprland-dots">Gren-95/hyprland-dots</a>, taken from the live session with its
-    <code>gallery-shots.sh</code>. MIT licensed.
-  </footer>
-</main>
+<div id="screen">
+  <div id="wallpaper"></div>
+  <header id="bar" aria-label="Bar"></header>
+  <main id="desktop" aria-label="Workspaces"></main>
+  <div id="popups"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="lock" hidden></div>
+  <div id="dim"></div>
+</div>
+<aside id="hint">
+  <strong>Live demo</strong> of <a href="https://github.com/Gren-95/hyprland-dots">hyprland-dots</a>.
+  Click the bar, or use the keys with <kbd>Alt</kbd> for <kbd>Super</kbd>:
+  <kbd>Alt</kbd>+<kbd>R</kbd> launcher, <kbd>A</kbd> quick actions, <kbd>S</kbd> sound,
+  <kbd>V</kbd> clipboard, <kbd>D</kbd> day panel, <kbd>M</kbd> monitor, <kbd>L</kbd> lock,
+  <kbd>1</kbd>–<kbd>4</kbd> workspaces. <a href="gallery.html">Pictures</a>
+  <button id="hint-close" aria-label="Hide">×</button>
+</aside>
 </body>
 </html>
