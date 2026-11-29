@@ -108,17 +108,35 @@ svg.lucide { width: 16px; height: 16px; stroke-width: 2; vertical-align: middle;
 .editor-app { padding: 0 !important; display: flex; flex-direction: column; }
 .editor-app .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border-subtle); }
 .editor-app textarea { flex: 1; resize: none; background: none; border: 0; outline: none; color: var(--fg); font: 13px/1.5 var(--font); padding: 12px 14px; }
+/* Settings in a window */
+.frame-app { padding: 0 !important; display: flex; }
+.frame-app iframe { flex: 1; border: 0; background: #1c1917; }
+/* btop */
+.btop-app pre { margin: 0; font: 12px/1.35 var(--font); }
+/* cava */
+.cava-app { padding: 6px !important; display: flex; }
+.cava-app canvas { flex: 1; width: 100%; height: 100%; display: block; }
+/* Music player */
+.player-app { display: flex; gap: 18px; align-items: center; }
+.player-app .cover { width: 120px; height: 120px; flex: none; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #1c1917 0 12%, transparent 13%), conic-gradient(from 0deg, #7c2d12, #ff7a1a, #ffc531, #9a3412, #7c2d12);
+  box-shadow: 0 0 0 6px #0c0a09, 0 10px 30px rgba(0, 0, 0, .5); }
+.player-app .cover.spin { animation: spin 6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.player-app .info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.player-app strong { font-size: 18px; }
+.player-app .progress { height: 6px; background: var(--bg-active); border-radius: 3px; overflow: hidden; margin-top: 10px; }
+.player-app .progress div { height: 100%; background: var(--accent); transition: width 1s linear; }
+.player-app .times { display: flex; justify-content: space-between; font-size: 11px; }
+.player-app .buttons { display: flex; gap: 10px; margin-top: 6px; }
+.player-app .buttons button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); cursor: pointer; display: grid; place-items: center; }
+.player-app .buttons .play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
 /* Calculator */
 .calc-app .display { width: 100%; padding: 12px; font: 22px var(--font); text-align: right; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--fg); outline: none; }
 .calc-app .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
 .calc-app .keys button { padding: 12px 0; border-radius: var(--r-md); border: 1px solid var(--border-subtle); background: var(--bg); cursor: pointer; font-size: 15px; }
 .calc-app .keys button:hover { border-color: var(--accent); }
-
-/* The settings app's window (the settings page in a frame) */
-.window.floating { background: var(--bg); backdrop-filter: none; position: absolute; z-index: 25; left: 6%; top: 6%; width: 88%; height: 86%; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
-.window.floating .title { display: flex; justify-content: space-between; align-items: center; }
-.window.floating .title button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; }
-.window.floating iframe { flex: 1; border: 0; width: 100%; background: #1c1917; }
 
 /* Popups */
 #popups { position: absolute; inset: var(--bar) 0 0 0; z-index: 30; pointer-events: none; }

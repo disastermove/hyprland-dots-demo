@@ -15,7 +15,7 @@ function bar() {
   const connected = state.bluetooth.filter(d => d.connected).length;
   const volume = state.outputMuted ? icon("volume-x", "red") : `${icon("volume-2")} ${state.volume}%`;
   const ws = Array.from({ length: wm.count }, (_, i) => i + 1).map(n => {
-    const glyph = { 1: "terminal", 2: "globe", 3: "code" }[n] || "circle";
+    const glyph = { 1: "terminal", 2: "settings", 3: "music", 4: "globe" }[n] || "circle";
     const cls = n === state.ws ? "active" : wm.spaces[n].length ? "" : "empty";
     return `<button class="bar-btn ws ${cls}" data-ws="${n}" title="Workspace ${n}">${icon(glyph)}</button>`;
   }).join("");
@@ -69,14 +69,15 @@ popups.open = name => {
   built.focus?.focus();
 };
 
-// The settings app: a floating window with the settings page in it ------------
-
+// The settings app lives on workspace 2: Alt+I, the launcher and `settings`
+// go there (and to a panel), or open it again where you are once closed.
 popups.settings = (panel = "") => {
-  document.querySelector(".window.floating")?.remove();
-  const win = h(`<div class="window floating focused"><div class="title"><span>Settings</span><button aria-label="Close">✕</button></div>
-    <iframe src="settings.html?embed${panel ? "#" + panel : ""}" title="Settings"></iframe></div>`);
-  win.querySelector("button").onclick = () => win.remove();
-  $("desktop").append(win);
+  popups.close();
+  const found = wm.find("settings");
+  if (!found) { wm.open("settings", { panel }); return; }
+  wm.workspace(found.n);
+  wm.focus(found.el);
+  if (panel) found.el.querySelector("iframe").contentWindow.location.hash = panel;
 };
 
 // The settings page in its window sends its demo notices here.
@@ -137,22 +138,25 @@ document.addEventListener("keydown", e => {
 
 watch(bar);
 $("wallpaper").style.background = WALLPAPERS[state.wallpaper];
-// The windows the desktop starts with: a terminal on 1, the browser on 2,
-// the key binds in the editor on 3.
+// The windows the desktop starts with: a terminal on 1, the settings app on
+// 2, a riced music corner on 3 (btop, cava, the player), the browser and the
+// key binds in the editor on 4.
 wm.open("terminal");
-state.ws = 2; wm.open("firefox");
-state.ws = 3; wm.open("editor", { file: "/home/user/dotfiles/config/hypr/modules/keys.lua" });
+state.ws = 2; wm.open("settings");
+state.ws = 3; wm.open("btop"); wm.open("cava"); wm.open("player");
+state.ws = 4; wm.open("firefox"); wm.open("editor", { file: "/home/user/dotfiles/config/hypr/modules/keys.lua" });
 state.ws = 1; wm.layout();
 changed();
 setTimeout(() => document.querySelector(".window.focused input")?.focus(), 50);
 // The clock: a full change, so the icons are drawn again with the bar.
 setInterval(changed, 15000);
 $("hint-close").onclick = () => $("hint").remove();
-// A link can open a popup or an app: index.html#launcher, #sound, #lock, #files …
+// A link can open a popup, an app or a workspace: #launcher, #lock, #files, #ws3 …
 function fromHash() {
   const name = location.hash.slice(1);
   if (name === "settings") popups.settings();
-  else if (["terminal", "files", "firefox", "editor", "calculator"].includes(name)) wm.open(name);
+  else if (/^ws[1-4]$/.test(name)) wm.workspace(+name.slice(2));
+  else if (["terminal", "files", "firefox", "editor", "calculator", "btop", "player"].includes(name)) wm.open(name);
   else if (name === "lock" || BUILDERS[name]) popups.open(name);
 }
 window.addEventListener("hashchange", fromHash);

@@ -9,6 +9,9 @@ Try [hyprland-dots](https://github.com/Gren-95/hyprland-dots) in your browser:
   `git`, `dots.sh`, `hyprctl`, `settings`, Tab completion and history); apps
   open as tiled windows (`demo/wm.js`, `demo/apps.js`: terminal, Files,
   Firefox, Text Editor, Calculator), with Alt+T, E, Q and F as on the desktop.
+  Workspace 1 has the terminal, 2 the settings app, 3 a music corner (btop, a
+  cava-style visualizer and a player whose pause stills it), 4 the browser and
+  the editor; `#ws3` and the like link to one.
   Anything that cannot really happen says it is a visual demo. Also: the launcher (ranked as the
   real one, `demo/rank.js`), quick actions, sound, power, Bluetooth,
   clipboard, day panel, system monitor, key binds and the lock screen. Click

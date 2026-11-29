@@ -20,6 +20,8 @@ export const state = {
   notifications: [],
   wallpaper: 0,
   popup: null,
+  // The music player on workspace 3 (apps.js): playing or paused.
+  playing: true,
 };
 
 const watchers = [];

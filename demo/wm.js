@@ -20,6 +20,7 @@ export const wm = {
     const el = h(`<div class="window ${app.cls || ""}"><div class="title"><span>${esc(app.title)}</span>
       <span class="title-btns"><button data-act="full" title="Fullscreen (Alt+F)">⤢</button><button data-act="close" title="Close (Alt+Q)">✕</button></span></div></div>`);
     el.append(app.body);
+    el._app = app;
     el.dataset.small = app.small ? "1" : "";
     el.onmousedown = () => wm.focus(el);
     el.querySelector('[data-act="close"]').onclick = e => { e.stopPropagation(); wm.close(el); };
@@ -38,6 +39,7 @@ export const wm = {
     const i = list.indexOf(el);
     if (i < 0) return;
     list.splice(i, 1);
+    el._app?.closed?.();
     el.remove();
     wm.layout();
     if (list[0]) wm.focus(list[0]);
@@ -54,6 +56,15 @@ export const wm = {
     list.forEach(w => w.classList.toggle("focused", w === el));
     const input = el.querySelector("input, textarea");
     if (input && document.activeElement?.closest(".window") !== el) input.focus({ preventScroll: true });
+  },
+
+  /** The first open window of app `name`, on any workspace, with its workspace. */
+  find(name) {
+    for (const [n, list] of Object.entries(wm.spaces)) {
+      const el = list.find(w => w._app?.app === name);
+      if (el) return { el, n: +n };
+    }
+    return null;
   },
 
   workspace(n) {

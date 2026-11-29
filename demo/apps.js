@@ -1,7 +1,8 @@
 // The demo's apps, each a function that builds a window's body:
 // { title, body (element), focus? }. They are pretend: nothing runs and
 // nothing is saved, and they say so when asked to.
-import { h, esc, icon, toast, popups, demoOnly } from "./core.js";
+import { h, esc, icon, toast, popups, demoOnly, state, changed } from "./core.js";
+import { PROCESSES } from "./data.js";
 import { run, complete, lookup, resolve, shortPath, HOME } from "./shell.js";
 import { arithmetic } from "./calc.js";
 
@@ -39,6 +40,7 @@ export function terminal(wm) {
     drawPrompt();
     if (r.exit) { wm.close(body.closest(".window")); return; }
     if (r.open?.app === "settings") popups.settings(r.open.panel);
+    else if (r.open?.popup === "sysmon") wm.open("btop");
     else if (r.open?.app) wm.open(r.open.app, { file: r.open.file });
     else if (r.open?.popup) popups.open(r.open.popup);
     else if (r.open?.workspace) wm.workspace(r.open.workspace);
@@ -114,18 +116,108 @@ export function calculator() {
   return { title: "Calculator", body, focus: display, small: true };
 }
 
-export const APPS = { terminal, files, firefox, editor, calculator };
+// Settings: the settings page (settings.html) in a tiled window.
+export function settings(wm, opts = {}) {
+  const body = h(`<div class="body frame-app"><iframe src="settings.html?embed${opts.panel ? "#" + esc(opts.panel) : ""}" title="Settings"></iframe></div>`);
+  return { title: "Settings", body, app: "settings" };
+}
+
+/** Run `tick` every `ms` while its window is on the shown workspace;
+ * stopped for good by the returned function. */
+function every(body, ms, tick) {
+  const timer = setInterval(() => { if (body.isConnected && body.closest(".workspace")?.dataset.n == state.ws) tick(); }, ms);
+  return () => clearInterval(timer);
+}
+
+const BARS = "▁▂▃▄▅▆▇█";
+const spark = list => list.map(v => BARS[Math.min(7, Math.max(0, Math.round(v / 100 * 7)))]).join("");
+const meter = (v, width = 24) => "█".repeat(Math.round(v / 100 * width)).padEnd(width, "·");
+
+// btop: the resource monitor in kitty, as text, with made-up numbers.
+export function btop() {
+  const cores = Array.from({ length: 8 }, () => Array.from({ length: 28 }, () => 10 + Math.random() * 20));
+  const body = h(`<div class="body btop-app"><pre></pre></div>`);
+  const pre = body.querySelector("pre");
+  let mem = 41;
+  const tick = () => {
+    cores.forEach(c => { c.push(Math.max(2, Math.min(98, c[c.length - 1] + (Math.random() - .5) * 26 + (state.playing ? 3 : 0)))); c.shift(); });
+    mem = Math.max(35, Math.min(60, mem + (Math.random() - .5) * 2));
+    const total = cores.reduce((a, c) => a + c[c.length - 1], 0) / cores.length;
+    const procs = PROCESSES.map((n, i) => [n, Math.max(0, 9 / (i + 1) + (Math.random() - .5) * 3)]).sort((a, b) => b[1] - a[1]).slice(0, 7);
+    pre.innerHTML = `<span class="accent">┌─ cpu ─────────────────────────────────── ${total.toFixed(0).padStart(3)}% ┐</span>
+${cores.map((c, i) => `  C${i}  <span class="green">${spark(c)}</span> ${c[c.length - 1].toFixed(0).padStart(3)}%`).join("\n")}
+<span class="accent">├─ mem ──────────────────────────────────────────┤</span>
+  Used   <span class="green">${meter(mem)}</span> ${(mem * 0.16).toFixed(1)} GB
+  Cache  <span class="accent">${meter(30)}</span> 4.8 GB
+<span class="accent">├─ proc ─────────────────────────────── cpu% ────┤</span>
+${procs.map(([n, c], i) => `  ${String(1200 + i * 211).padEnd(6)} ${n.padEnd(22)} ${c.toFixed(1).padStart(5)}%`).join("\n")}
+<span class="accent">└────────────────────────────────────────────────┘</span>`;
+  };
+  tick();
+  return { title: "kitty — btop", body, cls: "term", closed: every(body, 700, tick) };
+}
+
+// cava: an audio visualizer; quiet while the player is paused.
+export function cava() {
+  const body = h(`<div class="body cava-app"><canvas></canvas></div>`);
+  const canvas = body.querySelector("canvas");
+  const bars = Array.from({ length: 48 }, () => 0);
+  let t = 0;
+  const tick = () => {
+    const w = canvas.width = canvas.clientWidth, hgt = canvas.height = canvas.clientHeight;
+    const c = canvas.getContext("2d");
+    t += 0.12;
+    const bw = w / bars.length;
+    const grad = c.createLinearGradient(0, hgt, 0, 0);
+    grad.addColorStop(0, "#7c2d12"); grad.addColorStop(.6, "#ff7a1a"); grad.addColorStop(1, "#ffc531");
+    c.fillStyle = grad;
+    bars.forEach((v, i) => {
+      const target = state.playing ? (Math.sin(t + i * .35) * .5 + .5) * (0.35 + Math.random() * .65) * (1 - i / bars.length * .5) : 0.02;
+      bars[i] = v + (target - v) * .35;
+      const bh = Math.max(2, bars[i] * hgt * .92);
+      c.fillRect(i * bw + 1.5, hgt - bh, bw - 3, bh);
+    });
+  };
+  return { title: "kitty — cava", body, cls: "term", closed: every(body, 50, tick) };
+}
+
+// Music player: a made-up track; play and pause drive cava, no sound plays.
+export function player() {
+  const body = h(`<div class="body player-app"><div class="cover"></div><div class="info">
+    <strong>Embers</strong><span class="sub">Demo Artist · Warm Stone</span>
+    <div class="progress"><div></div></div><div class="times sub"><span class="now">0:00</span><span>3:42</span></div>
+    <div class="buttons"><button data-act="prev" title="Previous">${icon("skip-back")}</button><button data-act="play" class="play" title="Play or pause"></button><button data-act="next" title="Next">${icon("skip-forward")}</button></div>
+  </div></div>`);
+  let pos = 38;
+  const draw = () => {
+    body.querySelector(".play").innerHTML = icon(state.playing ? "pause" : "play");
+    body.querySelector(".progress div").style.width = (pos / 222 * 100) + "%";
+    body.querySelector(".now").textContent = `${Math.floor(pos / 60)}:${String(Math.floor(pos % 60)).padStart(2, "0")}`;
+    body.querySelector(".cover").classList.toggle("spin", state.playing);
+    changed();
+  };
+  body.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+    if (b.dataset.act === "play") {
+      state.playing = !state.playing;
+      if (state.playing) demoOnly("Playing music", "The visualizer moves, but no sound plays.");
+    } else { pos = 0; demoOnly(b.dataset.act === "next" ? "The next track" : "The previous track", "There is only one made-up track."); }
+    draw();
+  });
+  draw();
+  return { title: "mpv — Embers", body, closed: every(body, 1000, () => { if (state.playing) { pos = (pos + 1) % 222; draw(); } }) };
+}
+
+export const APPS = { terminal, files, firefox, editor, calculator, settings, btop, cava, player };
 
 /** What a launcher app opens: a demo app, or a notice. */
 export const LAUNCHABLE = {
   kitty: "terminal", Files: "files", Firefox: "firefox", "Text Editor": "editor", Calculator: "calculator",
-  "Visual Studio Code": "editor", btop: "sysmon",
+  "Visual Studio Code": "editor", btop: "btop", "mpv Media Player": "player",
 };
 
 export function launch(wm, name) {
   const what = LAUNCHABLE[name];
   if (name === "Settings") return popups.settings();
-  if (what === "sysmon") return popups.open("sysmon");
   if (what) return wm.open(what);
   toast(`Visual demo: ${name}`, `${name} is not in the demo; on your desktop it would open now.`, "Launcher");
 }
